@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, ExternalLink, Share, Smartphone, X } from 'lucide-react';
+import { Download, Share, Smartphone, X } from 'lucide-react';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 
 export const APK_DOWNLOAD_URL =
@@ -19,8 +19,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
 
   const handleClick = async () => {
     if (isInstallable) {
-      const accepted = await install();
-      if (!accepted) return;
+      await install();
       return;
     }
     setShowGuide(true);
@@ -38,7 +37,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
         }
       >
         <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span>Install / Get App</span>
+        <span>Get the App</span>
       </button>
 
       {showGuide && (
@@ -62,7 +61,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
                   id="install-guide-title"
                   className="font-display text-lg font-bold text-[var(--fp-ink)]"
                 >
-                  Install FitStreak Pulse
+                  Save FitStreak Pulse to Your Device
                 </h2>
               </div>
               <button
@@ -75,66 +74,60 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
               </button>
             </div>
 
+            <p className="mt-3 text-sm leading-relaxed text-[var(--fp-ink-muted)]">
+              No account or app store needed. Add FitStreak Pulse straight to your screen in seconds:
+            </p>
+
             {isIOS ? (
-              <ol className="mt-4 space-y-2 text-sm leading-relaxed text-[var(--fp-ink-muted)]">
+              <ol className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--fp-ink-muted)]">
                 <li className="flex items-center gap-2">
                   <span className="font-semibold text-[var(--fp-ink)]">1.</span>
                   Tap the{' '}
                   <span className="inline-flex items-center gap-1 font-semibold text-[var(--fp-ink)]">
                     <Share className="h-3.5 w-3.5" aria-hidden="true" /> Share
                   </span>{' '}
-                  button in Safari.
+                  button at the bottom of Safari.
                 </li>
                 <li>
-                  <span className="font-semibold text-[var(--fp-ink)]">2.</span> Scroll down and tap{' '}
+                  <span className="font-semibold text-[var(--fp-ink)]">2.</span> Tap{' '}
                   <span className="font-semibold text-[var(--fp-ink)]">Add to Home Screen</span>.
                 </li>
                 <li>
                   <span className="font-semibold text-[var(--fp-ink)]">3.</span> Tap{' '}
-                  <span className="font-semibold text-[var(--fp-ink)]">Add</span> to open FitStreak
-                  Pulse offline like a native app.
+                  <span className="font-semibold text-[var(--fp-ink)]">Add</span> — done!
                 </li>
               </ol>
             ) : (
-              <ol className="mt-4 space-y-2 text-sm leading-relaxed text-[var(--fp-ink-muted)]">
+              <ol className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--fp-ink-muted)]">
                 <li>
-                  <span className="font-semibold text-[var(--fp-ink)]">Android Chrome / Edge:</span>{' '}
-                  Open the browser menu (⋮) and tap <span className="font-semibold text-[var(--fp-ink)]">Install app</span> or <span className="font-semibold text-[var(--fp-ink)]">Add to Home screen</span>.
+                  <span className="font-semibold text-[var(--fp-ink)]">On a phone:</span> Tap the
+                  three dots menu (⋮) in your browser and choose{' '}
+                  <span className="font-semibold text-[var(--fp-ink)]">Add to Home screen</span> or{' '}
+                  <span className="font-semibold text-[var(--fp-ink)]">Install app</span>.
                 </li>
                 <li>
-                  <span className="font-semibold text-[var(--fp-ink)]">Desktop Chrome / Edge:</span>{' '}
-                  Click the install icon in the address bar on the right side.
+                  <span className="font-semibold text-[var(--fp-ink)]">On a computer:</span> Click
+                  the small install icon at the right side of the address bar.
                 </li>
               </ol>
             )}
 
-            <div className="mt-5 rounded-xl border border-[var(--fp-border)] bg-[var(--fp-surface-soft)] p-4">
+            <div className="mt-5 rounded-xl bg-[var(--fp-surface-soft)] p-4">
               <p className="text-xs font-semibold text-[var(--fp-ink)]">
-                Android APK Release
+                Using an Android phone?
               </p>
               <p className="mt-1 text-xs leading-relaxed text-[var(--fp-ink-muted)]">
-                After pushing this project to GitHub, the included Android build workflow automatically publishes an installable APK to your Releases page.
+                You can also download the standalone Android app file anytime and tap it to install.
               </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <a
-                  href={APK_DOWNLOAD_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="fp-focus inline-flex items-center gap-1.5 rounded-full bg-[var(--fp-accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--fp-accent-hover)] whitespace-nowrap"
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Download APK</span>
-                </a>
-                <a
-                  href={APK_RELEASES_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="fp-focus inline-flex items-center gap-1.5 rounded-full border border-[var(--fp-border-strong)] bg-[var(--fp-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--fp-ink)] hover:bg-[var(--fp-surface-hover)] whitespace-nowrap"
-                >
-                  <span>View Releases</span>
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                </a>
-              </div>
+              <a
+                href={APK_DOWNLOAD_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="fp-focus mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--fp-accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--fp-accent-hover)] whitespace-nowrap"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Download Android App</span>
+              </a>
             </div>
 
             <button
@@ -142,7 +135,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
               onClick={() => setShowGuide(false)}
               className="fp-focus mt-4 w-full rounded-full border border-[var(--fp-border-strong)] bg-[var(--fp-surface)] py-2.5 text-sm font-semibold text-[var(--fp-ink)] hover:bg-[var(--fp-surface-soft)]"
             >
-              Close
+              Got it
             </button>
           </div>
         </div>

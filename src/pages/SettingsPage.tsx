@@ -133,7 +133,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           Settings
         </h1>
         <p className="mt-1 text-sm text-[var(--fp-ink-muted)]">
-          Customize your theme, weekly goal, gentle reminders, backups, and Android app install options.
+          Personalize your look, weekly goal, gentle reminders, saved copies, and how to put FitStreak Pulse on your phone or computer.
         </p>
       </header>
 
@@ -179,7 +179,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         </div>
       </section>
 
-      {/* Dedicated PWA Installation & Offline-Ready APK Guide */}
+      {/* Easy Phone & Computer Install Guide */}
       <section
         id="install-guide"
         aria-labelledby="install-guide-heading"
@@ -195,10 +195,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 id="install-guide-heading"
                 className="font-display text-lg font-bold text-[var(--fp-ink)]"
               >
-                PWA Installation &amp; Offline APK Guide
+                Use on Your Phone or Computer
               </h2>
               <p className="mt-0.5 text-sm text-[var(--fp-ink-muted)]">
-                Install FitStreak Pulse on your phone, tablet, or computer for quick, offline-friendly access.
+                No sign-up or setup needed. Add FitStreak Pulse to your screen and use it even without internet.
               </p>
             </div>
           </div>
@@ -210,27 +210,27 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               ) : (
                 <WifiOff className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
               )}
-              {isOnline ? 'Online' : 'Offline mode'}
+              {isOnline ? 'Connected' : 'Offline'}
             </span>
             <span aria-hidden="true" className="text-[var(--fp-border-strong)]">
               ·
             </span>
             <span>
               {isInstalled
-                ? 'Installed as app'
+                ? 'Added to device'
                 : swSupported
-                  ? 'Offline-ready PWA'
-                  : 'Browser mode'}
+                  ? 'Works offline'
+                  : 'Web version'}
             </span>
           </div>
         </div>
 
-        {/* One-tap install & APK download actions */}
+        {/* One-tap install & Android app button */}
         <div className="flex flex-wrap items-center gap-3">
           {isInstalled ? (
             <div className="inline-flex items-center gap-2 rounded-full bg-[var(--fp-accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--fp-accent)]">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Installed on this device</span>
+              <span>Already added on this device</span>
             </div>
           ) : isInstallable ? (
             <button
@@ -239,7 +239,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               className="fp-focus inline-flex items-center gap-2 rounded-full bg-[var(--fp-accent)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--fp-accent-hover)] whitespace-nowrap"
             >
               <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Install FitStreak Pulse</span>
+              <span>Add to This Device</span>
             </button>
           ) : (
             <PWAInstallButton variant="surface" />
@@ -252,7 +252,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             className="fp-focus inline-flex items-center gap-2 rounded-full border border-[var(--fp-border-strong)] bg-[var(--fp-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--fp-ink)] transition-colors hover:bg-[var(--fp-surface-soft)] whitespace-nowrap"
           >
             <Package className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Download Android APK</span>
+            <span>Download Android App</span>
           </a>
 
           <a
@@ -261,32 +261,30 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             rel="noopener noreferrer"
             className="fp-focus inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-[var(--fp-accent)] hover:bg-[var(--fp-accent-soft)] whitespace-nowrap"
           >
-            <span>GitHub Releases</span>
+            <span>All Versions</span>
             <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           </a>
         </div>
 
-        {/* Step-by-step platform guides: Android, iOS, Desktop */}
+        {/* Simple step-by-step cards for everyone */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="rounded-xl bg-[var(--fp-surface-soft)]/80 p-4 space-y-2.5">
             <div className="flex items-center gap-2">
               <Smartphone className="h-4 w-4 text-[var(--fp-accent)] shrink-0" aria-hidden="true" />
               <h3 className="font-display text-sm font-bold text-[var(--fp-ink)]">
-                Android (Chrome / Edge)
+                Android Phone
               </h3>
             </div>
             <ol className="space-y-2 text-xs leading-relaxed text-[var(--fp-ink-muted)]">
               <li>
-                <span className="font-semibold text-[var(--fp-ink)]">1.</span> Open FitStreak Pulse in Chrome, Edge, or Brave.
+                <span className="font-semibold text-[var(--fp-ink)]">1.</span> Open this website in Chrome or Edge.
               </li>
               <li>
-                <span className="font-semibold text-[var(--fp-ink)]">2.</span> Tap{' '}
-                <span className="font-semibold text-[var(--fp-ink)]">Install</span> above, or open the browser menu (<span className="font-semibold text-[var(--fp-ink)]">⋮</span>).
+                <span className="font-semibold text-[var(--fp-ink)]">2.</span> Tap the three dots (<span className="font-semibold text-[var(--fp-ink)]">⋮</span>) at the top corner.
               </li>
               <li>
-                <span className="font-semibold text-[var(--fp-ink)]">3.</span> Choose{' '}
-                <span className="font-semibold text-[var(--fp-ink)]">Install app</span> or{' '}
-                <span className="font-semibold text-[var(--fp-ink)]">Add to Home screen</span> and confirm.
+                <span className="font-semibold text-[var(--fp-ink)]">3.</span> Tap{' '}
+                <span className="font-semibold text-[var(--fp-ink)]">Add to Home screen</span> — it opens like a regular app!
               </li>
             </ol>
           </div>
@@ -295,19 +293,19 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <div className="flex items-center gap-2">
               <Share className="h-4 w-4 text-[var(--fp-accent)] shrink-0" aria-hidden="true" />
               <h3 className="font-display text-sm font-bold text-[var(--fp-ink)]">
-                iOS (Safari)
+                iPhone or iPad
               </h3>
             </div>
             <ol className="space-y-2 text-xs leading-relaxed text-[var(--fp-ink-muted)]">
               <li>
-                <span className="font-semibold text-[var(--fp-ink)]">1.</span> Open FitStreak Pulse in <span className="font-semibold text-[var(--fp-ink)]">Safari</span> on iPhone or iPad.
+                <span className="font-semibold text-[var(--fp-ink)]">1.</span> Open this website in <span className="font-semibold text-[var(--fp-ink)]">Safari</span>.
               </li>
               <li>
                 <span className="font-semibold text-[var(--fp-ink)]">2.</span> Tap the{' '}
-                <span className="font-semibold text-[var(--fp-ink)]">Share</span> button in the toolbar.
+                <span className="font-semibold text-[var(--fp-ink)]">Share</span> icon at the bottom.
               </li>
               <li>
-                <span className="font-semibold text-[var(--fp-ink)]">3.</span> Scroll down, tap{' '}
+                <span className="font-semibold text-[var(--fp-ink)]">3.</span> Tap{' '}
                 <span className="font-semibold text-[var(--fp-ink)]">Add to Home Screen</span>, then tap <span className="font-semibold text-[var(--fp-ink)]">Add</span>.
               </li>
             </ol>
@@ -317,49 +315,45 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <div className="flex items-center gap-2">
               <Laptop className="h-4 w-4 text-[var(--fp-accent)] shrink-0" aria-hidden="true" />
               <h3 className="font-display text-sm font-bold text-[var(--fp-ink)]">
-                Desktop (Chrome / Edge)
+                Laptop or Computer
               </h3>
             </div>
             <ol className="space-y-2 text-xs leading-relaxed text-[var(--fp-ink-muted)]">
               <li>
-                <span className="font-semibold text-[var(--fp-ink)]">1.</span> Open FitStreak Pulse on Windows, macOS, or Linux.
+                <span className="font-semibold text-[var(--fp-ink)]">1.</span> Open this website in Chrome or Edge.
               </li>
               <li>
-                <span className="font-semibold text-[var(--fp-ink)]">2.</span> Click the{' '}
-                <span className="font-semibold text-[var(--fp-ink)]">Install</span> icon in the address bar (or the button above).
+                <span className="font-semibold text-[var(--fp-ink)]">2.</span> Click the small{' '}
+                <span className="font-semibold text-[var(--fp-ink)]">Install</span> icon in the address bar.
               </li>
               <li>
-                <span className="font-semibold text-[var(--fp-ink)]">3.</span> Confirm to launch it as a standalone offline-ready window.
+                <span className="font-semibold text-[var(--fp-ink)]">3.</span> Click confirm to keep it in your apps menu.
               </li>
             </ol>
           </div>
         </div>
 
-        {/* Offline-Ready Android APK walkthrough */}
+        {/* Plain-language Android download note */}
         <div className="rounded-xl border border-[var(--fp-border)] bg-[var(--fp-surface-soft)]/50 p-4 space-y-2.5">
           <div className="flex items-center gap-2">
             <Package className="h-4 w-4 text-[var(--fp-accent)] shrink-0" aria-hidden="true" />
             <h3 className="font-display text-sm font-bold text-[var(--fp-ink)]">
-              Offline-Ready Android APK Package
+              How to Open the Android App File (APK)
             </h3>
           </div>
           <ol className="grid grid-cols-1 gap-2 text-xs leading-relaxed text-[var(--fp-ink-muted)] sm:grid-cols-2">
             <li>
-              <span className="font-semibold text-[var(--fp-ink)]">1.</span> Push to{' '}
-              <span className="font-semibold text-[var(--fp-ink)]">vantyxai7-sys/FitStreak-AI</span>{' '}
-              so <code className="font-mono-tabular">build-apk.yml</code> builds <code className="font-mono-tabular">FitStreak-Pulse.apk</code>.
+              <span className="font-semibold text-[var(--fp-ink)]">1.</span> Tap{' '}
+              <span className="font-semibold text-[var(--fp-ink)]">Download Android App</span> above.
             </li>
             <li>
-              <span className="font-semibold text-[var(--fp-ink)]">2.</span> Tap{' '}
-              <span className="font-semibold text-[var(--fp-ink)]">Download Android APK</span> above or pick a release from GitHub Releases.
+              <span className="font-semibold text-[var(--fp-ink)]">2.</span> Tap the downloaded file in your notifications or Downloads folder.
             </li>
             <li>
-              <span className="font-semibold text-[var(--fp-ink)]">3.</span> Open the APK and allow{' '}
-              <span className="font-semibold text-[var(--fp-ink)]">Install unknown apps</span> for your browser when prompted.
+              <span className="font-semibold text-[var(--fp-ink)]">3.</span> If your phone asks permission, allow installs from your browser, then tap <span className="font-semibold text-[var(--fp-ink)]">Install</span>.
             </li>
             <li>
-              <span className="font-semibold text-[var(--fp-ink)]">4.</span> Run fully offline — use{' '}
-              <span className="font-semibold text-[var(--fp-ink)]">Download JSON Backup</span> below to move data between web and APK.
+              <span className="font-semibold text-[var(--fp-ink)]">4.</span> Open FitStreak Pulse anytime — no internet required.
             </li>
           </ol>
         </div>
@@ -367,7 +361,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         <div className="flex items-start gap-2.5 border-t border-[var(--fp-border)] pt-4 text-xs leading-relaxed text-[var(--fp-ink-muted)]">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fp-accent)]" aria-hidden="true" />
           <p>
-            After your first visit, the app shell caches automatically for offline use. Activity logs stay stored locally on each device and browser — data does not automatically sync across devices.
+            After you open it once, FitStreak Pulse keeps working even when you are offline. Everything you log stays privately on this device.
           </p>
         </div>
       </section>
@@ -563,7 +557,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             className="fp-focus inline-flex items-center gap-2 rounded-full border border-[var(--fp-border-strong)] bg-[var(--fp-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--fp-ink)] transition-colors hover:bg-[var(--fp-surface-soft)] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
-            <span>Export CSV</span>
+            <span>Download Spreadsheet</span>
           </button>
 
           <button
@@ -572,7 +566,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             className="fp-focus inline-flex items-center gap-2 rounded-full border border-[var(--fp-border-strong)] bg-[var(--fp-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--fp-ink)] transition-colors hover:bg-[var(--fp-surface-soft)] whitespace-nowrap"
           >
             <FileJson className="h-4 w-4" aria-hidden="true" />
-            <span>Download JSON Backup</span>
+            <span>Save Backup Copy</span>
           </button>
 
           <input
@@ -581,7 +575,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             accept="application/json,.json"
             onChange={handleImportFile}
             className="hidden"
-            aria-label="Import JSON backup file"
+            aria-label="Restore a saved backup file"
           />
           <button
             type="button"
@@ -589,7 +583,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             className="fp-focus inline-flex items-center gap-2 rounded-full border border-[var(--fp-border-strong)] bg-[var(--fp-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--fp-ink)] transition-colors hover:bg-[var(--fp-surface-soft)] whitespace-nowrap"
           >
             <Upload className="h-4 w-4" aria-hidden="true" />
-            <span>Restore Backup</span>
+            <span>Restore Saved Copy</span>
           </button>
 
           <button
@@ -612,10 +606,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <h2 className="font-display text-base font-bold text-[var(--fp-ink)]">Privacy First</h2>
           </div>
           <p className="mt-2.5 text-sm leading-relaxed text-[var(--fp-ink-muted)]">
-            Your activity logs are stored locally inside this browser only using{' '}
-            <code className="font-mono-tabular text-xs">localStorage</code>. No account is required,
-            nothing is sent to external servers, and data does not automatically sync between
-            devices.
+            Your activities stay saved privately on this device only. No sign-up is needed, nothing is uploaded anywhere, and your entries will not automatically appear on other devices.
           </p>
         </div>
 
