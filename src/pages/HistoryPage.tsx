@@ -28,6 +28,7 @@ interface HistoryPageProps {
   onDelete: (id: string) => void;
   onNavigateLog: () => void;
   onExportSuccess: (count: number) => void;
+  onExportError: () => void;
 }
 
 export const HistoryPage: React.FC<HistoryPageProps> = ({
@@ -37,6 +38,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
   onDelete,
   onNavigateLog,
   onExportSuccess,
+  onExportError,
 }) => {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<ActivityType | 'All'>('All');
@@ -51,7 +53,10 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
     dateFrom.length > 0 ||
     dateTo.length > 0;
 
+  const isInvalidDateRange = Boolean(dateFrom && dateTo && dateFrom > dateTo);
+
   const filtered = useMemo(() => {
+    if (isInvalidDateRange) return [];
     const q = search.trim().toLowerCase();
     return activities
       .filter((entry) => {
@@ -73,7 +78,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
             ? b.createdAt.localeCompare(a.createdAt)
             : a.createdAt.localeCompare(b.createdAt);
       });
-  }, [activities, search, category, dateFrom, dateTo, sortOrder]);
+  }, [activities, search, category, dateFrom, dateTo, sortOrder, isInvalidDateRange]);
 
   const totalMinutes = useMemo(
     () => filtered.reduce((sum, item) => sum + item.duration, 0),
@@ -88,10 +93,19 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
     setDateTo('');
   };
 
+  const swapDates = () => {
+    setDateFrom(dateTo);
+    setDateTo(dateFrom);
+  };
+
   const handleExport = () => {
     if (filtered.length === 0) return;
-    downloadActivitiesCsv(filtered);
-    onExportSuccess(filtered.length);
+    const ok = downloadActivitiesCsv(filtered);
+    if (ok) {
+      onExportSuccess(filtered.length);
+    } else {
+      onExportError();
+    }
   };
 
   return (
@@ -114,7 +128,9 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
             className="fp-focus inline-flex items-center gap-2 rounded-full border border-[var(--fp-border-strong)] bg-[var(--fp-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--fp-ink)] transition-colors hover:bg-[var(--fp-surface-soft)] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
           >
             <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Export CSV</span>
+            <span>
+              Export CSV{filtered.length > 0 ? ` (${filtered.length})` : ''}
+            </span>
           </button>
           <button
             type="button"
@@ -253,7 +269,14 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
       </section>
 
       {/* Results list / table */}
-      {activities.length === 0 ? (
+      {isInvalidDateRange ? (
+        <EmptyState
+          title="Start date is after end date"
+          description="Your 'From' date is later than your 'To' date. Swap them to view activities in that range."
+          actionLabel="Swap Dates"
+          onAction={swapDates}
+        />
+      ) : activities.length === 0 ? (
         <EmptyState
           title="Your activity log is empty"
           description="Record your first walk, stretch, bike ride, or game to start tracking patterns over time."

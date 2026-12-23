@@ -7,6 +7,7 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
+  "prefer_related_applications": false,
   "theme_color": "#147A46",
   "background_color": "#F3F8F4",
   "categories": ["health", "fitness", "lifestyle"],
@@ -34,6 +35,22 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Log Activity",
+      "short_name": "Log",
+      "description": "Quickly record a movement session",
+      "url": "./?page=log",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Workout Timer",
+      "short_name": "Timer",
+      "description": "Start a live workout timer",
+      "url": "./?page=timer",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }

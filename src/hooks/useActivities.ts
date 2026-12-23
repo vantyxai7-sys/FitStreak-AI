@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ActivityDraft, ActivityEntry } from '../types';
 import {
   clearAllActivities,
@@ -7,23 +7,33 @@ import {
   saveActivities,
 } from '../utils/storage';
 
+function sortEntries(entries: ActivityEntry[]): ActivityEntry[] {
+  return [...entries].sort((a, b) => {
+    const cmp = b.date.localeCompare(a.date);
+    return cmp !== 0 ? cmp : b.createdAt.localeCompare(a.createdAt);
+  });
+}
+
 export function useActivities(onRecovery?: () => void) {
-  const [activities, setActivities] = useState<ActivityEntry[]>([]);
-  const [ready, setReady] = useState(false);
+  const recoveryRef = useRef(false);
+  const [activities, setActivities] = useState<ActivityEntry[]>(() => {
+    const { activities: loaded, recovered } = loadActivities();
+    recoveryRef.current = recovered;
+    return sortEntries(loaded);
+  });
 
   useEffect(() => {
-    const { activities: loaded, recovered } = loadActivities();
-    setActivities(loaded);
-    setReady(true);
-    if (recovered && onRecovery) {
+    if (recoveryRef.current && onRecovery) {
+      recoveryRef.current = false;
       onRecovery();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const persist = useCallback((next: ActivityEntry[]) => {
-    setActivities(next);
-    return saveActivities(next);
+    const sorted = sortEntries(next);
+    setActivities(sorted);
+    return saveActivities(sorted);
   }, []);
 
   const addActivity = useCallback(
@@ -33,17 +43,13 @@ export function useActivities(onRecovery?: () => void) {
         id: generateId(),
         type: draft.type,
         date: draft.date,
-        duration: Math.round(draft.duration),
+        duration: Math.max(1, Math.min(480, Math.round(draft.duration))),
         ...(draft.energy ? { energy: draft.energy } : {}),
         ...(draft.notes && draft.notes.trim() ? { notes: draft.notes.trim() } : {}),
         createdAt: now,
         updatedAt: now,
       };
-      const next = [entry, ...activities].sort((a, b) => {
-        const cmp = b.date.localeCompare(a.date);
-        return cmp !== 0 ? cmp : b.createdAt.localeCompare(a.createdAt);
-      });
-      const ok = persist(next);
+      const ok = persist([entry, ...activities]);
       return { ok, entry };
     },
     [activities, persist]
@@ -52,24 +58,19 @@ export function useActivities(onRecovery?: () => void) {
   const updateActivity = useCallback(
     (id: string, draft: Omit<ActivityDraft, 'id'>): boolean => {
       const now = new Date().toISOString();
-      const next = activities
-        .map((item) => {
-          if (item.id !== id) return item;
-          return {
-            id: item.id,
-            type: draft.type,
-            date: draft.date,
-            duration: Math.round(draft.duration),
-            ...(draft.energy ? { energy: draft.energy } : {}),
-            ...(draft.notes && draft.notes.trim() ? { notes: draft.notes.trim() } : {}),
-            createdAt: item.createdAt,
-            updatedAt: now,
-          };
-        })
-        .sort((a, b) => {
-          const cmp = b.date.localeCompare(a.date);
-          return cmp !== 0 ? cmp : b.createdAt.localeCompare(a.createdAt);
-        });
+      const next = activities.map((item) => {
+        if (item.id !== id) return item;
+        return {
+          id: item.id,
+          type: draft.type,
+          date: draft.date,
+          duration: Math.max(1, Math.min(480, Math.round(draft.duration))),
+          ...(draft.energy ? { energy: draft.energy } : {}),
+          ...(draft.notes && draft.notes.trim() ? { notes: draft.notes.trim() } : {}),
+          createdAt: item.createdAt,
+          updatedAt: now,
+        };
+      });
       return persist(next);
     },
     [activities, persist]
@@ -83,6 +84,13 @@ export function useActivities(onRecovery?: () => void) {
     [activities, persist]
   );
 
+  const replaceActivities = useCallback(
+    (entries: ActivityEntry[]): boolean => {
+      return persist(entries);
+    },
+    [persist]
+  );
+
   const clearAll = useCallback((): boolean => {
     setActivities([]);
     return clearAllActivities();
@@ -90,10 +98,10 @@ export function useActivities(onRecovery?: () => void) {
 
   return {
     activities,
-    ready,
     addActivity,
     updateActivity,
     deleteActivity,
+    replaceActivities,
     clearAll,
   };
 }

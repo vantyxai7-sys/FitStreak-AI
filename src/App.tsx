@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import type { ActivityDraft, ActivityEntry, ActivityType, PageId } from './types';
+import type { ActivityDraft, ActivityEntry, ActivityType, AppSettings, PageId } from './types';
 import { useActivities } from './hooks/useActivities';
 import { useSettings } from './hooks/useSettings';
 import { useTimer } from './hooks/useTimer';
@@ -20,23 +20,52 @@ import { MilestonesPage } from './pages/MilestonesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TimerPage } from './pages/TimerPage';
 
+function getInitialPageFromQuery(): PageId {
+  try {
+    const param = new URLSearchParams(window.location.search).get('page');
+    const valid: PageId[] = [
+      'dashboard',
+      'log',
+      'history',
+      'timer',
+      'goals',
+      'milestones',
+      'settings',
+    ];
+    if (param && (valid as string[]).includes(param)) {
+      return param as PageId;
+    }
+  } catch {
+    // Ignore URL parsing issues
+  }
+  return 'dashboard';
+}
+
 export default function App() {
-  const [activePage, setActivePage] = useState<PageId>('dashboard');
+  const [activePage, setActivePage] = useState<PageId>(getInitialPageFromQuery);
+  const [returnPage, setReturnPage] = useState<PageId>('history');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<ActivityEntry | null>(null);
   const [logPrefill, setLogPrefill] = useState<Partial<ActivityDraft> | null>(null);
+  const [prefillFromTimer, setPrefillFromTimer] = useState(false);
+  const [formResetKey, setFormResetKey] = useState(0);
 
   const { toasts, push, dismiss } = useToast();
   const { settings, updateSettings, toggleTheme, toggleSidebar } = useSettings();
-  const { activities, addActivity, updateActivity, deleteActivity, clearAll } = useActivities(
-    () => {
-      push({
-        kind: 'info',
-        title: 'Storage recovered',
-        description: 'Some unreadable saved entries were safely skipped.',
-      });
-    }
-  );
+  const {
+    activities,
+    addActivity,
+    updateActivity,
+    deleteActivity,
+    replaceActivities,
+    clearAll,
+  } = useActivities(() => {
+    push({
+      kind: 'info',
+      title: 'Storage recovered',
+      description: 'Some unreadable saved entries were safely skipped.',
+    });
+  });
   const { timer, liveSeconds, start, pause, reset, setActivityType } = useTimer();
 
   const metrics = useMemo(
@@ -57,9 +86,16 @@ export default function App() {
   const isDark = settings.theme === 'dark';
 
   const navigateTo = (page: PageId) => {
-    if (page !== 'log') {
+    if (page === 'log') {
+      // Always start a fresh entry when user explicitly selects Log Activity from navigation
       setEditingEntry(null);
       setLogPrefill(null);
+      setPrefillFromTimer(false);
+      setFormResetKey((k) => k + 1);
+    } else {
+      setEditingEntry(null);
+      setLogPrefill(null);
+      setPrefillFromTimer(false);
     }
     setActivePage(page);
     setMobileDrawerOpen(false);
@@ -94,6 +130,10 @@ export default function App() {
         description: `Added ${draft.duration} min of ${draft.type}. Nice work!`,
       });
       setLogPrefill(null);
+      if (prefillFromTimer) {
+        reset();
+        setPrefillFromTimer(false);
+      }
     } else {
       push({
         kind: 'error',
@@ -104,9 +144,11 @@ export default function App() {
     return ok;
   };
 
-  const handleEditEntry = (entry: ActivityEntry) => {
+  const handleEditEntry = (entry: ActivityEntry, origin: PageId) => {
     setEditingEntry(entry);
+    setReturnPage(origin);
     setLogPrefill(null);
+    setPrefillFromTimer(false);
     setActivePage('log');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -121,10 +163,11 @@ export default function App() {
   };
 
   const handleTimerSaveDirect = (minutes: number, type: ActivityType) => {
+    const safeMinutes = Math.min(480, Math.max(1, Math.round(minutes)));
     const { ok } = addActivity({
       type,
       date: getTodayISO(),
-      duration: minutes,
+      duration: safeMinutes,
       notes: 'Timed with FitStreak Pulse Workout Timer',
     });
     if (ok) {
@@ -132,7 +175,7 @@ export default function App() {
       push({
         kind: 'success',
         title: 'Workout saved',
-        description: `${minutes} min of ${type} added to your history.`,
+        description: `${safeMinutes} min of ${type} added to your history.`,
       });
       setActivePage('history');
     } else {
@@ -145,12 +188,14 @@ export default function App() {
   };
 
   const handleTimerUseInLog = (minutes: number, type: ActivityType) => {
+    const safeMinutes = Math.min(480, Math.max(1, Math.round(minutes)));
     pause();
     setEditingEntry(null);
+    setPrefillFromTimer(true);
     setLogPrefill({
       type,
       date: getTodayISO(),
-      duration: minutes,
+      duration: safeMinutes,
       notes: 'Timed workout session',
     });
     setActivePage('log');
@@ -163,6 +208,46 @@ export default function App() {
       kind: 'success',
       title: 'Weekly goal updated',
       description: `Your new flexible target is ${minutes} min per week.`,
+    });
+  };
+
+  const handleRestoreBackup = (
+    entries: ActivityEntry[],
+    settingsPatch?: Partial<AppSettings>
+  ) => {
+    const ok = replaceActivities(entries);
+    if (!ok) {
+      push({
+        kind: 'error',
+        title: 'Could not restore backup',
+        description: 'Please check your browser storage space and try again.',
+      });
+      return;
+    }
+    if (settingsPatch) {
+      const safePatch: Partial<AppSettings> = {};
+      if (typeof settingsPatch.displayName === 'string' && settingsPatch.displayName.trim()) {
+        safePatch.displayName = settingsPatch.displayName.trim().slice(0, 32);
+      }
+      if (
+        typeof settingsPatch.weeklyGoalMinutes === 'number' &&
+        settingsPatch.weeklyGoalMinutes >= 30 &&
+        settingsPatch.weeklyGoalMinutes <= 840
+      ) {
+        safePatch.weeklyGoalMinutes = Math.round(settingsPatch.weeklyGoalMinutes);
+      }
+      if (settingsPatch.theme === 'light' || settingsPatch.theme === 'dark') {
+        safePatch.theme = settingsPatch.theme;
+      }
+      if (settingsPatch.reminders) {
+        safePatch.reminders = settingsPatch.reminders;
+      }
+      updateSettings(safePatch);
+    }
+    push({
+      kind: 'success',
+      title: 'Backup restored',
+      description: `Loaded ${entries.length} ${entries.length === 1 ? 'activity' : 'activities'} cleanly.`,
     });
   };
 
@@ -213,7 +298,7 @@ export default function App() {
               insights={insights}
               settings={settings}
               onNavigate={navigateTo}
-              onEditActivity={handleEditEntry}
+              onEditActivity={(entry) => handleEditEntry(entry, 'dashboard')}
             />
           )}
 
@@ -222,14 +307,15 @@ export default function App() {
               isDark={isDark}
               editingEntry={editingEntry}
               prefill={logPrefill}
+              formResetKey={formResetKey}
               onSave={handleSaveActivity}
               onCancelEdit={() => {
                 setEditingEntry(null);
-                setActivePage('history');
+                setActivePage(returnPage);
               }}
               onDone={() => {
                 if (editingEntry) {
-                  setActivePage('history');
+                  setActivePage(returnPage);
                 } else {
                   setActivePage('dashboard');
                 }
@@ -241,7 +327,7 @@ export default function App() {
             <HistoryPage
               activities={activities}
               isDark={isDark}
-              onEdit={handleEditEntry}
+              onEdit={(entry) => handleEditEntry(entry, 'history')}
               onDelete={handleDeleteEntry}
               onNavigateLog={() => navigateTo('log')}
               onExportSuccess={(count) =>
@@ -249,6 +335,13 @@ export default function App() {
                   kind: 'success',
                   title: 'CSV exported',
                   description: `Downloaded ${count} ${count === 1 ? 'session' : 'sessions'}.`,
+                })
+              }
+              onExportError={() =>
+                push({
+                  kind: 'error',
+                  title: 'Export failed',
+                  description: 'Your browser blocked the download. Please try again.',
                 })
               }
             />
@@ -289,13 +382,17 @@ export default function App() {
               settings={settings}
               activities={activities}
               onUpdateSettings={updateSettings}
+              onRestoreBackup={handleRestoreBackup}
               onClearAllData={handleClearAll}
-              onExportSuccess={(count) =>
+              onExportSuccess={(label, count) =>
                 push({
                   kind: 'success',
-                  title: 'CSV exported',
-                  description: `Downloaded ${count} ${count === 1 ? 'session' : 'sessions'}.`,
+                  title: label,
+                  description: `Saved ${count} ${count === 1 ? 'session' : 'sessions'}.`,
                 })
+              }
+              onNotifyError={(title, description) =>
+                push({ kind: 'error', title, description })
               }
               onNotifySaved={(msg) =>
                 push({

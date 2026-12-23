@@ -129,8 +129,9 @@ export function computeDashboardMetrics(
   const goalPercent = Math.min(100, Math.round((last7Minutes / safeGoal) * 100));
   const goalRemaining = Math.max(0, safeGoal - last7Minutes);
 
+  const pastOrToday = activities.filter((a) => a.date <= todayISO);
   const { current: currentStreak, longest: longestStreak } = computeStreaks(
-    activities,
+    pastOrToday,
     todayISO
   );
 
@@ -181,7 +182,7 @@ export function computeDashboardMetrics(
     };
   });
 
-  const sortedDates = activities.map((a) => a.date).sort();
+  const sortedDates = pastOrToday.map((a) => a.date).sort();
   const lastActivityDate = sortedDates.length > 0 ? sortedDates[sortedDates.length - 1] : null;
   const daysSinceLastActivity = lastActivityDate ? Math.max(0, diffDays(lastActivityDate, todayISO)) : null;
 

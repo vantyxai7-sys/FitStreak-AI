@@ -17,6 +17,7 @@ interface LogActivityPageProps {
   isDark: boolean;
   editingEntry: ActivityEntry | null;
   prefill: Partial<ActivityDraft> | null;
+  formResetKey: number;
   onSave: (draft: Omit<ActivityDraft, 'id'>, editId?: string) => boolean;
   onCancelEdit: () => void;
   onDone: () => void;
@@ -28,6 +29,7 @@ export const LogActivityPage: React.FC<LogActivityPageProps> = ({
   isDark,
   editingEntry,
   prefill,
+  formResetKey,
   onSave,
   onCancelEdit,
   onDone,
@@ -57,8 +59,16 @@ export const LogActivityPage: React.FC<LogActivityPageProps> = ({
       setNotes(prefill.notes ?? '');
       setErrors({});
       setTouched(false);
+    } else {
+      setType('Walking');
+      setDate(getTodayISO());
+      setDuration('30');
+      setEnergy(undefined);
+      setNotes('');
+      setErrors({});
+      setTouched(false);
     }
-  }, [editingEntry, prefill]);
+  }, [editingEntry, prefill, formResetKey]);
 
   const runValidation = (next: {
     type: ActivityType;

@@ -39,7 +39,7 @@ npm run build
 npm run preview
 ```
 
-GitHub Pages build (configured for the `/fitstreak/` repository base path):
+GitHub Pages build (configured for the `/FitStreak-AI/` repository base path; GitHub Actions automatically matches the active repository name via `VITE_BASE_PATH`):
 
 ```bash
 npm run build:pages
@@ -47,26 +47,38 @@ npm run build:pages
 
 ## Deploying to GitHub Pages
 
-1. Create or open the repository at `https://github.com/vantyxai7-sys/fitstreak`.
+1. Open your repository at `https://github.com/vantyxai7-sys/FitStreak-AI`.
 2. Push this project to the `main` branch:
    ```bash
    git init
    git add .
    git commit -m "Initial commit: FitStreak Pulse"
    git branch -M main
-   git remote add origin https://github.com/vantyxai7-sys/fitstreak.git
+   git remote add origin https://github.com/vantyxai7-sys/FitStreak-AI.git
    git push -u origin main
    ```
 3. In your GitHub repository, open **Settings → Pages**.
 4. Under **Build and deployment → Source**, choose **GitHub Actions**.
-5. The included `.github/workflows/deploy.yml` workflow will automatically run `npm run build:pages` and publish your app to:
-   `https://vantyxai7-sys.github.io/fitstreak/`
+5. The included `.github/workflows/deploy.yml` workflow dynamically sets `VITE_BASE_PATH` from the repository name, runs `npm run build:pages`, and publishes your app to:
+   `https://vantyxai7-sys.github.io/FitStreak-AI/`
+
+## Android APK Download
+
+This repository includes `.github/workflows/build-apk.yml`, which uses **Capacitor** and **Android Gradle** on GitHub Actions to compile a real, installable Android APK (`FitStreak-Pulse.apk`) every time you push to `main` (or trigger the workflow manually from the **Actions** tab):
+
+- **Direct latest APK link (active after the first workflow run completes):**
+  `https://github.com/vantyxai7-sys/FitStreak-AI/releases/latest/download/FitStreak-Pulse.apk`
+- **All releases page:**
+  `https://github.com/vantyxai7-sys/FitStreak-AI/releases`
+
+On Android, you can also install FitStreak Pulse instantly without an APK by opening `https://vantyxai7-sys.github.io/FitStreak-AI/` in Chrome and choosing **Install app** / **Add to Home screen**.
 
 ## Project Structure
 
 ```text
 fitstreak/
 ├── .github/workflows/
+│   ├── build-apk.yml
 │   └── deploy.yml
 ├── public/
 │   ├── icons/
@@ -90,6 +102,7 @@ fitstreak/
 │   ├── App.tsx
 │   ├── index.css
 │   └── main.tsx
+├── capacitor.config.ts
 ├── index.html
 ├── LICENSE
 ├── package.json

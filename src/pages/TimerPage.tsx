@@ -28,7 +28,10 @@ export const TimerPage: React.FC<TimerPageProps> = ({
   onUseInLogForm,
 }) => {
   const wholeSeconds = Math.floor(liveSeconds);
-  const roundedMinutes = Math.max(1, Math.round(wholeSeconds / 60));
+  const rawRounded = Math.round(wholeSeconds / 60);
+  const roundedMinutes = Math.min(480, Math.max(1, rawRounded));
+  const isRoundedUp = wholeSeconds >= 1 && wholeSeconds < 60;
+  const isCapped = rawRounded > 480;
   const hasElapsed = wholeSeconds >= 1;
 
   // Dial fills smoothly over each 60-second minute cycle (matches workout timer visual)
@@ -202,6 +205,8 @@ export const TimerPage: React.FC<TimerPageProps> = ({
                 </p>
                 <p className="text-xs text-[var(--fp-ink-muted)]">
                   Quick-save straight to History or add notes and an energy check-in first.
+                  {isRoundedUp && ' Sessions under 1 minute are rounded up to 1 min.'}
+                  {isCapped && ' Capped at 480 min (8 hours) per single entry.'}
                 </p>
               </div>
             </div>

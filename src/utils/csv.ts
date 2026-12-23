@@ -28,16 +28,37 @@ export function buildActivitiesCsv(activities: ActivityEntry[]): string {
   return [header.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
 }
 
-export function downloadActivitiesCsv(activities: ActivityEntry[], filename?: string): void {
-  const csv = buildActivitiesCsv(activities);
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
+export function triggerFileDownload(content: string, mimeType: string, filename: string): boolean {
+  try {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.rel = 'noopener';
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    // Keep object URL alive longer so mobile browsers & WebViews finish reading the blob
+    window.setTimeout(() => {
+      if (link.parentNode) {
+        link.parentNode.removeChild(link);
+      }
+      URL.revokeObjectURL(url);
+    }, 10_000);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function downloadActivitiesCsv(activities: ActivityEntry[], filename?: string): boolean {
+  // Include UTF-8 BOM so Excel and spreadsheet apps preserve characters accurately
+  const csv = `\uFEFF${buildActivitiesCsv(activities)}`;
   const stamp = new Date().toISOString().slice(0, 10);
-  link.href = url;
-  link.download = filename ?? `fitstreak-pulse-activities-${stamp}.csv`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return triggerFileDownload(
+    csv,
+    'text/csv;charset=utf-8;',
+    filename ?? `fitstreak-pulse-activities-${stamp}.csv`
+  );
 }

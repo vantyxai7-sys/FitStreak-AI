@@ -1,26 +1,45 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
   Check,
+  CheckCircle2,
   Download,
+  ExternalLink,
+  FileJson,
   Info,
+  Laptop,
   Moon,
+  Package,
+  Share,
   ShieldCheck,
+  Smartphone,
   Sun,
   Trash2,
+  Upload,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
 import type { ActivityEntry, AppSettings } from '../types';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { usePWAInstall } from '../hooks/usePWAInstall';
+import { downloadJsonBackup, parseJsonBackup } from '../utils/backup';
 import { downloadActivitiesCsv } from '../utils/csv';
 import { validateGoalMinutes } from '../utils/validation';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
-import { PWAInstallButton } from '../components/ui/PWAInstallButton';
+import {
+  APK_DOWNLOAD_URL,
+  APK_RELEASES_URL,
+  PWAInstallButton,
+} from '../components/ui/PWAInstallButton';
 
 interface SettingsPageProps {
   settings: AppSettings;
   activities: ActivityEntry[];
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
+  onRestoreBackup: (entries: ActivityEntry[], settingsPatch?: Partial<AppSettings>) => void;
   onClearAllData: () => void;
-  onExportSuccess: (count: number) => void;
+  onExportSuccess: (label: string, count: number) => void;
+  onNotifyError: (title: string, message: string) => void;
   onNotifySaved: (message: string) => void;
 }
 
@@ -28,14 +47,20 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   settings,
   activities,
   onUpdateSettings,
+  onRestoreBackup,
   onClearAllData,
   onExportSuccess,
+  onNotifyError,
   onNotifySaved,
 }) => {
   const [nameInput, setNameInput] = useState(settings.displayName);
   const [goalInput, setGoalInput] = useState(String(settings.weeklyGoalMinutes));
   const [goalError, setGoalError] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { isInstalled, isInstallable, install } = usePWAInstall();
+  const isOnline = useOnlineStatus();
+  const swSupported = typeof navigator !== 'undefined' && 'serviceWorker' in navigator;
 
   useEffect(() => {
     setNameInput(settings.displayName);
@@ -55,10 +80,50 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     onNotifySaved('Preferences saved locally.');
   };
 
-  const handleExport = () => {
+  const handleExportCsv = () => {
     if (activities.length === 0) return;
-    downloadActivitiesCsv(activities);
-    onExportSuccess(activities.length);
+    const ok = downloadActivitiesCsv(activities);
+    if (ok) {
+      onExportSuccess('CSV exported', activities.length);
+    } else {
+      onNotifyError(
+        'Export failed',
+        'Your browser blocked the CSV download. Try allowing downloads or using a desktop browser.'
+      );
+    }
+  };
+
+  const handleExportJson = () => {
+    const ok = downloadJsonBackup(activities, settings);
+    if (ok) {
+      onExportSuccess('JSON backup saved', activities.length);
+    } else {
+      onNotifyError(
+        'Backup failed',
+        'Your browser blocked the JSON download. Please try again.'
+      );
+    }
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      onNotifyError('File too large', 'Please pick a backup file smaller than 5 MB.');
+      return;
+    }
+    try {
+      const text = await file.text();
+      const result = parseJsonBackup(text);
+      if (!result.ok) {
+        onNotifyError('Invalid backup file', result.error ?? 'Could not restore this backup.');
+        return;
+      }
+      onRestoreBackup(result.activities, result.settings);
+    } catch {
+      onNotifyError('Could not read file', 'Please try selecting the backup JSON file again.');
+    }
   };
 
   return (
@@ -68,7 +133,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           Settings
         </h1>
         <p className="mt-1 text-sm text-[var(--fp-ink-muted)]">
-          Customize your theme, weekly goal, gentle reminders, and locally stored data.
+          Customize your theme, weekly goal, gentle reminders, backups, and Android app install options.
         </p>
       </header>
 
@@ -78,7 +143,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         <p className="mt-0.5 text-sm text-[var(--fp-ink-muted)]">
           Switch between light sage and calm dark forest themes.
         </p>
-        <div className="mt-4 inline-flex rounded-xl bg-[var(--fp-surface-soft)] p-1" role="radiogroup" aria-label="Theme selection">
+        <div
+          className="mt-4 inline-flex rounded-xl bg-[var(--fp-surface-soft)] p-1"
+          role="radiogroup"
+          aria-label="Theme selection"
+        >
           <button
             type="button"
             role="radio"
@@ -107,6 +176,199 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <Moon className="h-4 w-4 text-emerald-400" aria-hidden="true" />
             <span>Dark</span>
           </button>
+        </div>
+      </section>
+
+      {/* Dedicated PWA Installation & Offline-Ready APK Guide */}
+      <section
+        id="install-guide"
+        aria-labelledby="install-guide-heading"
+        className="fp-card p-5 sm:p-6 space-y-5"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--fp-accent-soft)] text-[var(--fp-accent)]">
+              <Smartphone className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2
+                id="install-guide-heading"
+                className="font-display text-lg font-bold text-[var(--fp-ink)]"
+              >
+                PWA Installation &amp; Offline APK Guide
+              </h2>
+              <p className="mt-0.5 text-sm text-[var(--fp-ink-muted)]">
+                Install FitStreak Pulse on your phone, tablet, or computer for quick, offline-friendly access.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--fp-ink-muted)] shrink-0">
+            <span className="inline-flex items-center gap-1.5">
+              {isOnline ? (
+                <Wifi className="h-3.5 w-3.5 text-[var(--fp-accent)]" aria-hidden="true" />
+              ) : (
+                <WifiOff className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
+              )}
+              {isOnline ? 'Online' : 'Offline mode'}
+            </span>
+            <span aria-hidden="true" className="text-[var(--fp-border-strong)]">
+              ·
+            </span>
+            <span>
+              {isInstalled
+                ? 'Installed as app'
+                : swSupported
+                  ? 'Offline-ready PWA'
+                  : 'Browser mode'}
+            </span>
+          </div>
+        </div>
+
+        {/* One-tap install & APK download actions */}
+        <div className="flex flex-wrap items-center gap-3">
+          {isInstalled ? (
+            <div className="inline-flex items-center gap-2 rounded-full bg-[var(--fp-accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--fp-accent)]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Installed on this device</span>
+            </div>
+          ) : isInstallable ? (
+            <button
+              type="button"
+              onClick={() => void install()}
+              className="fp-focus inline-flex items-center gap-2 rounded-full bg-[var(--fp-accent)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--fp-accent-hover)] whitespace-nowrap"
+            >
+              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Install FitStreak Pulse</span>
+            </button>
+          ) : (
+            <PWAInstallButton variant="surface" />
+          )}
+
+          <a
+            href={APK_DOWNLOAD_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="fp-focus inline-flex items-center gap-2 rounded-full border border-[var(--fp-border-strong)] bg-[var(--fp-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--fp-ink)] transition-colors hover:bg-[var(--fp-surface-soft)] whitespace-nowrap"
+          >
+            <Package className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Download Android APK</span>
+          </a>
+
+          <a
+            href={APK_RELEASES_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="fp-focus inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-[var(--fp-accent)] hover:bg-[var(--fp-accent-soft)] whitespace-nowrap"
+          >
+            <span>GitHub Releases</span>
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </a>
+        </div>
+
+        {/* Step-by-step platform guides: Android, iOS, Desktop */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="rounded-xl bg-[var(--fp-surface-soft)]/80 p-4 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <Smartphone className="h-4 w-4 text-[var(--fp-accent)] shrink-0" aria-hidden="true" />
+              <h3 className="font-display text-sm font-bold text-[var(--fp-ink)]">
+                Android (Chrome / Edge)
+              </h3>
+            </div>
+            <ol className="space-y-2 text-xs leading-relaxed text-[var(--fp-ink-muted)]">
+              <li>
+                <span className="font-semibold text-[var(--fp-ink)]">1.</span> Open FitStreak Pulse in Chrome, Edge, or Brave.
+              </li>
+              <li>
+                <span className="font-semibold text-[var(--fp-ink)]">2.</span> Tap{' '}
+                <span className="font-semibold text-[var(--fp-ink)]">Install</span> above, or open the browser menu (<span className="font-semibold text-[var(--fp-ink)]">⋮</span>).
+              </li>
+              <li>
+                <span className="font-semibold text-[var(--fp-ink)]">3.</span> Choose{' '}
+                <span className="font-semibold text-[var(--fp-ink)]">Install app</span> or{' '}
+                <span className="font-semibold text-[var(--fp-ink)]">Add to Home screen</span> and confirm.
+              </li>
+            </ol>
+          </div>
+
+          <div className="rounded-xl bg-[var(--fp-surface-soft)]/80 p-4 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <Share className="h-4 w-4 text-[var(--fp-accent)] shrink-0" aria-hidden="true" />
+              <h3 className="font-display text-sm font-bold text-[var(--fp-ink)]">
+                iOS (Safari)
+              </h3>
+            </div>
+            <ol className="space-y-2 text-xs leading-relaxed text-[var(--fp-ink-muted)]">
+              <li>
+                <span className="font-semibold text-[var(--fp-ink)]">1.</span> Open FitStreak Pulse in <span className="font-semibold text-[var(--fp-ink)]">Safari</span> on iPhone or iPad.
+              </li>
+              <li>
+                <span className="font-semibold text-[var(--fp-ink)]">2.</span> Tap the{' '}
+                <span className="font-semibold text-[var(--fp-ink)]">Share</span> button in the toolbar.
+              </li>
+              <li>
+                <span className="font-semibold text-[var(--fp-ink)]">3.</span> Scroll down, tap{' '}
+                <span className="font-semibold text-[var(--fp-ink)]">Add to Home Screen</span>, then tap <span className="font-semibold text-[var(--fp-ink)]">Add</span>.
+              </li>
+            </ol>
+          </div>
+
+          <div className="rounded-xl bg-[var(--fp-surface-soft)]/80 p-4 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <Laptop className="h-4 w-4 text-[var(--fp-accent)] shrink-0" aria-hidden="true" />
+              <h3 className="font-display text-sm font-bold text-[var(--fp-ink)]">
+                Desktop (Chrome / Edge)
+              </h3>
+            </div>
+            <ol className="space-y-2 text-xs leading-relaxed text-[var(--fp-ink-muted)]">
+              <li>
+                <span className="font-semibold text-[var(--fp-ink)]">1.</span> Open FitStreak Pulse on Windows, macOS, or Linux.
+              </li>
+              <li>
+                <span className="font-semibold text-[var(--fp-ink)]">2.</span> Click the{' '}
+                <span className="font-semibold text-[var(--fp-ink)]">Install</span> icon in the address bar (or the button above).
+              </li>
+              <li>
+                <span className="font-semibold text-[var(--fp-ink)]">3.</span> Confirm to launch it as a standalone offline-ready window.
+              </li>
+            </ol>
+          </div>
+        </div>
+
+        {/* Offline-Ready Android APK walkthrough */}
+        <div className="rounded-xl border border-[var(--fp-border)] bg-[var(--fp-surface-soft)]/50 p-4 space-y-2.5">
+          <div className="flex items-center gap-2">
+            <Package className="h-4 w-4 text-[var(--fp-accent)] shrink-0" aria-hidden="true" />
+            <h3 className="font-display text-sm font-bold text-[var(--fp-ink)]">
+              Offline-Ready Android APK Package
+            </h3>
+          </div>
+          <ol className="grid grid-cols-1 gap-2 text-xs leading-relaxed text-[var(--fp-ink-muted)] sm:grid-cols-2">
+            <li>
+              <span className="font-semibold text-[var(--fp-ink)]">1.</span> Push to{' '}
+              <span className="font-semibold text-[var(--fp-ink)]">vantyxai7-sys/FitStreak-AI</span>{' '}
+              so <code className="font-mono-tabular">build-apk.yml</code> builds <code className="font-mono-tabular">FitStreak-Pulse.apk</code>.
+            </li>
+            <li>
+              <span className="font-semibold text-[var(--fp-ink)]">2.</span> Tap{' '}
+              <span className="font-semibold text-[var(--fp-ink)]">Download Android APK</span> above or pick a release from GitHub Releases.
+            </li>
+            <li>
+              <span className="font-semibold text-[var(--fp-ink)]">3.</span> Open the APK and allow{' '}
+              <span className="font-semibold text-[var(--fp-ink)]">Install unknown apps</span> for your browser when prompted.
+            </li>
+            <li>
+              <span className="font-semibold text-[var(--fp-ink)]">4.</span> Run fully offline — use{' '}
+              <span className="font-semibold text-[var(--fp-ink)]">Download JSON Backup</span> below to move data between web and APK.
+            </li>
+          </ol>
+        </div>
+
+        <div className="flex items-start gap-2.5 border-t border-[var(--fp-border)] pt-4 text-xs leading-relaxed text-[var(--fp-ink-muted)]">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fp-accent)]" aria-hidden="true" />
+          <p>
+            After your first visit, the app shell caches automatically for offline use. Activity logs stay stored locally on each device and browser — data does not automatically sync across devices.
+          </p>
         </div>
       </section>
 
@@ -284,7 +546,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       {/* Data Management */}
       <section className="fp-card p-5 sm:p-6 space-y-4">
         <div>
-          <h2 className="font-display text-base font-bold text-[var(--fp-ink)]">Data Management</h2>
+          <h2 className="font-display text-base font-bold text-[var(--fp-ink)]">
+            Data Backup &amp; Export
+          </h2>
           <p className="mt-0.5 text-sm text-[var(--fp-ink-muted)]">
             {activities.length} {activities.length === 1 ? 'activity' : 'activities'} currently saved
             in your browser storage.
@@ -294,12 +558,38 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            onClick={handleExport}
+            onClick={handleExportCsv}
             disabled={activities.length === 0}
             className="fp-focus inline-flex items-center gap-2 rounded-full border border-[var(--fp-border-strong)] bg-[var(--fp-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--fp-ink)] transition-colors hover:bg-[var(--fp-surface-soft)] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
-            <span>Export CSV Backup</span>
+            <span>Export CSV</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExportJson}
+            className="fp-focus inline-flex items-center gap-2 rounded-full border border-[var(--fp-border-strong)] bg-[var(--fp-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--fp-ink)] transition-colors hover:bg-[var(--fp-surface-soft)] whitespace-nowrap"
+          >
+            <FileJson className="h-4 w-4" aria-hidden="true" />
+            <span>Download JSON Backup</span>
+          </button>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={handleImportFile}
+            className="hidden"
+            aria-label="Import JSON backup file"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="fp-focus inline-flex items-center gap-2 rounded-full border border-[var(--fp-border-strong)] bg-[var(--fp-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--fp-ink)] transition-colors hover:bg-[var(--fp-surface-soft)] whitespace-nowrap"
+          >
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            <span>Restore Backup</span>
           </button>
 
           <button
@@ -311,8 +601,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <Trash2 className="h-4 w-4" aria-hidden="true" />
             <span>Clear All Activity Data</span>
           </button>
-
-          <PWAInstallButton variant="surface" />
         </div>
       </section>
 
@@ -349,7 +637,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       <ConfirmModal
         open={confirmClearOpen}
         title="Clear all saved activities?"
-        description="This will permanently delete every activity entry stored in this browser. Export a CSV backup first if you want to keep a copy."
+        description="This will permanently delete every activity entry stored in this browser. Export a CSV or JSON backup first if you want to keep a copy."
         confirmLabel="Clear All Data"
         destructive
         onCancel={() => setConfirmClearOpen(false)}

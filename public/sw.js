@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitstreak-pulse-v1';
+const CACHE_NAME = 'fitstreak-pulse-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -14,7 +14,11 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL).catch(() => Promise.resolve()))
+      .then((cache) =>
+        Promise.allSettled(
+          APP_SHELL.map((url) => cache.add(new Request(url, { cache: 'reload' })))
+        )
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -35,8 +39,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
   if (url.origin !== self.location.origin) {
-    // Cache Google Fonts with stale-while-revalidate style fallback
     if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
       event.respondWith(
         caches.open(CACHE_NAME).then((cache) =>
@@ -50,7 +55,7 @@ self.addEventListener('fetch', (event) => {
                   }
                   return response;
                 })
-                .catch(() => cached)
+                .catch(() => cached || Response.error())
           )
         )
       );
@@ -58,18 +63,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests: network first with cached app-shell fallback
+  // Navigation requests: network first with cached app-shell fallback (ignore query strings like ?page=log)
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response && response.ok) {
+          if (response && response.ok && response.status === 200) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
           }
           return response;
         })
-        .catch(() => caches.match('./index.html').then((res) => res || caches.match('./')))
+        .catch(() =>
+          caches
+            .match('./index.html', { ignoreSearch: true })
+            .then((res) => res || caches.match('./', { ignoreSearch: true }))
+            .then((res) => res || Response.error())
+        )
     );
     return;
   }
@@ -79,13 +89,13 @@ self.addEventListener('fetch', (event) => {
     caches.match(request).then((cached) => {
       const fetchPromise = fetch(request)
         .then((response) => {
-          if (response && response.ok) {
+          if (response && response.ok && response.status === 200 && response.type === 'basic') {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => cached || Response.error());
       return cached || fetchPromise;
     })
   );
