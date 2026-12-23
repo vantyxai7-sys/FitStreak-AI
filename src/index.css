@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@import "./styles/theme.css";
+
+@theme inline {
+  --color-sage-canvas: var(--fp-canvas);
+  --color-forest-ink: var(--fp-ink);
+  --color-forest-muted: var(--fp-ink-muted);
+  --color-forest-subtle: var(--fp-ink-subtle);
+  --color-fp-surface: var(--fp-surface);
+  --color-fp-soft: var(--fp-surface-soft);
+  --color-fp-border: var(--fp-border);
+  --color-fp-sidebar: var(--fp-sidebar);
+  --color-fp-accent: var(--fp-accent);
+  --color-fp-lime: var(--fp-lime);
+}

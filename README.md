@@ -1,11 +1,103 @@
-<div align="center">
+# FitStreak Pulse
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+**Move • Track • Achieve**
 
-  <h1>Built with AI Studio</h2>
+A modern, student-friendly, offline-first fitness and physical activity tracker designed to help you record everyday movement, understand your patterns, build balanced habits, and celebrate small milestones — all directly in your browser with no account or backend required.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Features
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+- **Dashboard**: Welcome greeting, current date, 7-day total minutes, active days, flexible goal ring, current activity streak, average energy check-in, interactive Recharts graphs (`Last 7 Days` & `By Activity`), recent entries, milestone preview, and supportive daily insights.
+- **Log Activity**: Full create & edit workflow for Walking, Running, Cycling, Yoga, Strength, Sports, and Other, with date & duration validation, quick duration presets, optional 1–5 energy check-in, and optional notes.
+- **Activity History**: Search by type or notes, filter by category and date range, sort newest/oldest, live summary statistics, edit/delete with confirmation modal, safe CSV export, and clean empty states.
+- **Workout Timer**: Accurate drift-free timer with Start, Pause, Resume, and Reset. Continues running accurately when navigating across sections, with one-tap save straight to History or prefill into the Log Activity form.
+- **Goals & Progress**: Flexible weekly activity-minute target (30–840 min), animated progress ring, 7-day active/rest strip, and 4-week rolling trend chart.
+- **Milestones**: Supportive consistency badges celebrating first steps, active weeks, variety, and cumulative minutes — never competitive pressure or unsafe exercise targets.
+- **Smart Reminders & Insights**: Configurable in-app nudges, goal celebrations, weekly snapshots, and gentle rest reminders. No medical diagnoses or advice.
+- **Settings & Themes**: Light and dark mode, display name, weekly goal configuration, reminder toggles, CSV backup export, clear-all confirmation, privacy notice, and in-app PWA install prompt.
+- **Offline-Ready PWA**: Web App Manifest (`public/manifest.webmanifest`), PNG & maskable app icons (`public/icons/`), and offline-first service worker (`public/sw.js`).
 
-</div>
+## Privacy First
+
+- All activity records, preferences, and timer state are stored locally in your browser via `localStorage`.
+- No login, external database, tracking, or analytics are required.
+- Note: Because data is stored locally in your browser, it does not automatically synchronize between devices. Use **Export CSV** in History or Settings to keep a backup copy.
+- FitStreak Pulse does not include body-weight targets, appearance scoring, calorie restriction, or medical advice.
+
+## Getting Started
+
+```bash
+npm install
+npm run dev
+```
+
+## Production Build
+
+Standard local/preview build:
+
+```bash
+npm run build
+npm run preview
+```
+
+GitHub Pages build (configured for the `/fitstreak/` repository base path):
+
+```bash
+npm run build:pages
+```
+
+## Deploying to GitHub Pages
+
+1. Create or open the repository at `https://github.com/vantyxai7-sys/fitstreak`.
+2. Push this project to the `main` branch:
+   ```bash
+   git init
+   git add .
+   git commit -m "Initial commit: FitStreak Pulse"
+   git branch -M main
+   git remote add origin https://github.com/vantyxai7-sys/fitstreak.git
+   git push -u origin main
+   ```
+3. In your GitHub repository, open **Settings → Pages**.
+4. Under **Build and deployment → Source**, choose **GitHub Actions**.
+5. The included `.github/workflows/deploy.yml` workflow will automatically run `npm run build:pages` and publish your app to:
+   `https://vantyxai7-sys.github.io/fitstreak/`
+
+## Project Structure
+
+```text
+fitstreak/
+├── .github/workflows/
+│   └── deploy.yml
+├── public/
+│   ├── icons/
+│   │   ├── apple-touch-icon.png
+│   │   ├── icon-192.png
+│   │   ├── icon-512.png
+│   │   ├── icon.svg
+│   │   └── maskable-512.png
+│   ├── manifest.webmanifest
+│   └── sw.js
+├── src/
+│   ├── components/
+│   │   ├── charts/
+│   │   ├── layout/
+│   │   └── ui/
+│   ├── hooks/
+│   ├── pages/
+│   ├── styles/
+│   ├── types/
+│   ├── utils/
+│   ├── App.tsx
+│   ├── index.css
+│   └── main.tsx
+├── index.html
+├── LICENSE
+├── package.json
+├── README.md
+├── tsconfig.json
+└── vite.config.ts
+```
+
+## License
+
+MIT License — see [LICENSE](./LICENSE).

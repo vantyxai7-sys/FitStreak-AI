@@ -1,0 +1,6 @@
+{
+  "name": "FitStreak Pulse",
+  "description": "Move • Track • Achieve — A friendly, offline-first student fitness and physical activity tracker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
